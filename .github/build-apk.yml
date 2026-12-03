@@ -30,10 +30,12 @@ jobs:
         run: |
           mkdir buildsrc
           ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
+          test -n "$ZIP_FILE"
           unzip -q "$ZIP_FILE" -d buildsrc
           APP_DIR=$(find buildsrc -name capacitor.config.json -printf '%h\n' | head -n 1)
-          echo "APP_DIR=$APP_DIR" >> $GITHUB_ENV
           test -n "$APP_DIR"
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          echo "Project directory: $APP_DIR"
 
       - name: Install Capacitor
         run: |
@@ -47,10 +49,15 @@ jobs:
           npx cap sync android
         working-directory: ${{ env.APP_DIR }}
 
-            - name: Build APK
-        working-directory: ${{ env.APP_DIR }}
+      - name: Check Android folder
         run: |
-          cd android
+          echo "Project: $APP_DIR"
+          ls -la "$APP_DIR"
+          ls -la "$APP_DIR/android"
+      
+      - name: Build APK
+        working-directory: ${{ env.APP_DIR }}/android
+        run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
