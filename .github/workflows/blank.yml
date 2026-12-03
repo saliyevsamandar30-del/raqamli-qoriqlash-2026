@@ -1,4 +1,3 @@
-
 name: Build Raqamli Qoriqlash APK
 
 on:
@@ -12,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Get source code
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -24,38 +23,41 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - name: Extract project ZIP
         run: |
-          mkdir buildsrc
+          mkdir -p buildsrc
           ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
           test -n "$ZIP_FILE"
           unzip -q "$ZIP_FILE" -d buildsrc
-          APP_DIR=$(find buildsrc -name capacitor.config.json -printf '%h\n' | head -n 1)
+          APP_DIR=$(find buildsrc -name 'capacitor.config.*' -printf '%h\n' | head -n 1)
           test -n "$APP_DIR"
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          echo "Project directory: $APP_DIR"
 
-      - name: Install dependencies
+      - name: Install dependencies & Build Web
+        working-directory: ${{ env.APP_DIR }}
         run: |
           npm install
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-        working-directory: ${{ env.APP_DIR }}
+          npm run build --if-present
 
       - name: Create Android project
+        working-directory: ${{ env.APP_DIR }}
         run: |
+          rm -rf android
           npx cap add android
           npx cap sync android
-        working-directory: ${{ env.APP_DIR }}
 
       - name: Build APK
+        working-directory: ${{ env.APP_DIR }}/android
         run: |
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: RAQAMLI-QORiQLASH-2026-APK
+          name: RAQAMLI-QORIQLASH-2026-APK
           path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
